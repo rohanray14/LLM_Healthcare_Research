@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% block title %}Review Divergences - {{ post.post_id }}{% endblock %}
+{% block content %}
+
+<!-- Navigation -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex gap-2">
+        {% if prev_item %}
+        <a href="{{ url_for('divergence_review', post_id=prev_item.post_id, dataset=dataset, **{'class': prev_item.class_label, 'reviewer': reviewer}) }}"
+           class="btn btn-sm btn-outline-secondary">&larr; Previous</a>
+        {% endif %}
+        <a href="{{ url_for('divergence_list', dataset=dataset, **{'class': class_label, 'reviewer': reviewer}) }}"
+           class="btn btn-sm btn-outline-dark">Back to Queue</a>
+        {% if next_item %}
+        <a href="{{ url_for('divergence_review', post_id=next_item.post_id, dataset=dataset, **{'class': next_item.class_label, 'reviewer': reviewer}) }}"
+           class="btn btn-sm btn-outline-secondary">Next &rarr;</a>
+        {% endif %}
+    </div>
+    <span class="text-muted" style="font-size:0.82rem;">
+        Post {{ current_index }} of {{ total_in_class }}
+        {% if class_label %} in {{ class_label }}{% endif %}
+    </span>
+</div>
+
+<!-- Post header -->
+<div class="card mb-3" style="border-left: 4px solid #0ea5e9;">
+    <div class="card-header d-flex justify-content-between align-items-center" style="background:#f0f4f8;">
+        <h6 class="mb-0">
+            <code class="me-2">{{ post.post_id }}</code>{{ post.title }}
+            {% for label in post.labels %}
+            <span class="badge bg-secondary ms-2" style="font-size:0.7rem;">{{ label }}</span>
+            {% endfor %}
+        </h6>
+        <div class="d-flex gap-2 align-items-center">
+            <span class="badge bg-warning text-dark" style="font-size:0.8rem;">&#9650; {{ post.upvotes }}</span>
+            <a href="{{ post.link }}" target="_blank" class="btn btn-sm btn-outline-danger">Reddit</a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- LEFT: Post + Comments (scrollable, sticky) -->
+    <div class="col-lg-5">
+        <div class="sticky-panel">
+            <!-- Post body -->
+            <div class="card mb-3">
+                <div class="card-header"><h6 class="mb-0">Original Post</h6></div>
+                <div class="card-body" style="max-height:200px; overflow-y:auto;">
+                    <div class="post-body-text border rounded p-2 bg-light"
+                         style="font-size:0.85rem; white-space:pre-wrap; word-break:break-word;">{{ post.body }}</div>
+                </div>
+            </div>
+
+            <!-- Comments -->
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">Comments ({{ post.comments|length }})</h6>
+                    <input type="text" id="commentSearch" class="form-control form-control-sm"
+                           style="width:160px; font-size:0.78rem;" placeholder="Filter by C# label...">
+                </div>
+                <div class="card-body source-panel" id="commentsContainer">
+                    {% for c in post.comments %}
+                    <div class="comment-card" data-label="{{ c.label|lower }}" data-upvotes="{{ c.upvotes }}">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="comment-label" id="comment-{{ c.label }}">{{ c.label }} &middot; u/{{ c.author }}</span>
+                            <span class="badge bg-warning text-dark" style="font-size:0.7rem;">&#9650; {{ c.upvotes }}</span>
+                        </div>
+                        <div class="comment-text">{{ c.body }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: Divergences to review -->
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Divergences ({{ divergences|length }})</h5>
+            <div id="progressText" class="text-muted" style="font-size:0.85rem;"></div>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="progress mb-3" style="height:6px;">
+            <div class="progress-bar bg-success" id="reviewProgress" style="width:0%;"></div>
+        </div>
+
+        {% for d in divergences %}
+        <div class="card mb-3 divergence-card" id="div-{{ d.model }}-{{ d.index }}"
+             data-model="{{ d.model }}" data-index="{{ d.index }}"
+             style="border-left: 3px solid {% if d.model == 'opus' %}#7c3aed{% else %}#059669{% endif %};">
+            <div class="card-header d-flex justify-content-between align-items-center"
+                 style="background: {% if d.model == 'opus' %}#f5f3ff{% else %}#ecfdf5{% endif %}; padding:8px 12px;">
+                <div>
+                    <span class="badge {% if d.model == 'opus' %}bg-purple{% else %}bg-green{% endif %}"
+                          style="font-size:0.7rem; background:{% if d.model == 'opus' %}#7c3aed{% else %}#059669{% endif %};">
+                        {{ d.model_label }}
+                    </span>
+                    <strong class="ms-2" style="font-size:0.9rem;">{{ d.topic }}</strong>
+                </div>
+                <span class="vote-status badge bg-light text-muted" style="font-size:0.7rem;">Pending</span>
+            </div>
+            <div class="card-body" style="padding:12px;">
+                <!-- View A -->
+                <div class="div-option p-2 mb-2 rounded" data-choice="A"
+                     style="border:2px solid transparent; cursor:pointer; background:#f0fdf4; transition:all 0.2s;">
+                    <div class="d-flex align-items-start gap-2">
+                        <span class="badge bg-success" style="font-size:0.75rem; min-width:50px;">View A</span>
+                        <div style="font-size:0.85rem;">
+                            {{ d.view_a }}
+                            <div class="mt-1">
+                                <span class="ref-support" style="font-size:0.78rem;">
+                                    Evidence: {% for e in d.evidence_a %}<a href="#comment-{{ e }}" class="ref-link">{{ e }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- View B -->
+                <div class="div-option p-2 mb-2 rounded" data-choice="B"
+                     style="border:2px solid transparent; cursor:pointer; background:#fef2f2; transition:all 0.2s;">
+                    <div class="d-flex align-items-start gap-2">
+                        <span class="badge bg-danger" style="font-size:0.75rem; min-width:50px;">View B</span>
+                        <div style="font-size:0.85rem;">
+                            {{ d.view_b }}
+                            <div class="mt-1">
+                                <span class="ref-counter" style="font-size:0.78rem;">
+                                    Evidence: {% for e in d.evidence_b %}<a href="#comment-{{ e }}" class="ref-link">{{ e }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Not Sure -->
+                <div class="div-option p-2 mb-2 rounded" data-choice="not_sure"
+                     style="border:2px solid transparent; cursor:pointer; background:#fefce8; transition:all 0.2s;">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-warning text-dark" style="font-size:0.75rem; min-width:50px;">Not Sure</span>
+                        <span style="font-size:0.85rem; color:#666;">Neither view is clearly supported / need more context</span>
+                    </div>
+                </div>
+
+                <!-- Comment box (shown when Not Sure is selected, but available for all) -->
+                <div class="comment-box mt-2" style="display:none;">
+                    <textarea class="form-control form-control-sm div-comment" rows="2"
+                              placeholder="Optional comment (required for Not Sure)..."
+                              style="font-size:0.82rem;">{{ d.saved_comment }}</textarea>
+                    <button class="btn btn-sm btn-outline-secondary mt-1 save-comment-btn"
+                            style="font-size:0.78rem;">Save comment</button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        {% if not divergences %}
+        <div class="alert alert-info">No divergences found for this post.</div>
+        {% endif %}
+
+        <!-- Bottom nav -->
+        <div class="d-flex justify-content-between mt-4 mb-4">
+            {% if prev_item %}
+            <a href="{{ url_for('divergence_review', post_id=prev_item.post_id, dataset=dataset, **{'class': prev_item.class_label, 'reviewer': reviewer}) }}"
+               class="btn btn-outline-secondary">&larr; Previous Post</a>
+            {% else %}<span></span>{% endif %}
+            {% if next_item %}
+            <a href="{{ url_for('divergence_review', post_id=next_item.post_id, dataset=dataset, **{'class': next_item.class_label, 'reviewer': reviewer}) }}"
+               class="btn btn-primary">Next Post &rarr;</a>
+            {% else %}
+            <a href="{{ url_for('divergence_list', dataset=dataset, **{'class': class_label, 'reviewer': reviewer}) }}"
+               class="btn btn-success">Back to Queue</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const POST_ID = "{{ post.post_id }}";
+const CLASS_LABEL = "{{ class_label }}";
+const REVIEWER = "{{ reviewer }}";
+const DATASET = "{{ dataset }}";
+
+// Restore saved votes on load
+const SAVED = {{ divergences|tojson }};
+
+function updateProgress() {
+    const cards = document.querySelectorAll('.divergence-card');
+    let voted = 0;
+    cards.forEach(card => {
+        if (card.dataset.voted === 'true') voted++;
+    });
+    const pct = cards.length > 0 ? Math.round(voted / cards.length * 100) : 0;
+    document.getElementById('reviewProgress').style.width = pct + '%';
+    document.getElementById('progressText').textContent = voted + '/' + cards.length + ' reviewed';
+}
+
+function saveVote(model, divIndex, vote, comment) {
+    fetch('/api/vote', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            post_id: POST_ID,
+            class_label: CLASS_LABEL,
+            model: model,
+            div_index: divIndex,
+            vote: vote,
+            comment: comment || '',
+            reviewer: REVIEWER,
+            dataset: DATASET
+        })
+    }).then(r => r.json()).then(data => {
+        if (data.status === 'saved') {
+            const card = document.getElementById('div-' + model + '-' + divIndex);
+            const badge = card.querySelector('.vote-status');
+            badge.textContent = vote === 'A' ? 'View A' : vote === 'B' ? 'View B' : 'Not Sure';
+            badge.className = 'vote-status badge ' +
+                (vote === 'A' ? 'bg-success' : vote === 'B' ? 'bg-danger' : 'bg-warning text-dark');
+            card.dataset.voted = 'true';
+            updateProgress();
+        }
+    });
+}
+
+// Click handlers for vote options
+document.querySelectorAll('.divergence-card').forEach(card => {
+    const model = card.dataset.model;
+    const divIndex = parseInt(card.dataset.index);
+
+    card.querySelectorAll('.div-option').forEach(opt => {
+        opt.addEventListener('click', function() {
+            const choice = this.dataset.choice;
+            // Clear all selections in this card
+            card.querySelectorAll('.div-option').forEach(o => {
+                o.style.borderColor = 'transparent';
+                o.style.boxShadow = 'none';
+            });
+            // Highlight selected
+            this.style.borderColor = choice === 'A' ? '#22c55e' : choice === 'B' ? '#ef4444' : '#eab308';
+            this.style.boxShadow = '0 0 0 1px ' + (choice === 'A' ? '#22c55e' : choice === 'B' ? '#ef4444' : '#eab308');
+
+            // Show comment box for Not Sure, or toggle for others
+            const commentBox = card.querySelector('.comment-box');
+            if (choice === 'not_sure') {
+                commentBox.style.display = 'block';
+            } else {
+                commentBox.style.display = 'block'; // always show so they can add optional comment
+                const comment = card.querySelector('.div-comment').value;
+                saveVote(model, divIndex, choice, comment);
+            }
+
+            if (choice === 'not_sure') {
+                // Don't auto-save not_sure until comment is provided or save is clicked
+            }
+        });
+    });
+
+    // Save comment button
+    card.querySelector('.save-comment-btn').addEventListener('click', function() {
+        const comment = card.querySelector('.div-comment').value;
+        // Find which choice is selected
+        let choice = '';
+        card.querySelectorAll('.div-option').forEach(o => {
+            if (o.style.borderColor && o.style.borderColor !== 'transparent') {
+                choice = o.dataset.choice;
+            }
+        });
+        if (!choice) choice = 'not_sure';
+        saveVote(model, divIndex, choice, comment);
+    });
+});
+
+// Restore saved votes
+SAVED.forEach(d => {
+    if (d.saved_vote) {
+        const card = document.getElementById('div-' + d.model + '-' + d.index);
+        if (!card) return;
+        card.dataset.voted = 'true';
+        const opt = card.querySelector('[data-choice="' + d.saved_vote + '"]');
+        if (opt) {
+            const color = d.saved_vote === 'A' ? '#22c55e' : d.saved_vote === 'B' ? '#ef4444' : '#eab308';
+            opt.style.borderColor = color;
+            opt.style.boxShadow = '0 0 0 1px ' + color;
+        }
+        if (d.saved_comment) {
+            card.querySelector('.comment-box').style.display = 'block';
+        }
+        const badge = card.querySelector('.vote-status');
+        badge.textContent = d.saved_vote === 'A' ? 'View A' : d.saved_vote === 'B' ? 'View B' : 'Not Sure';
+        badge.className = 'vote-status badge ' +
+            (d.saved_vote === 'A' ? 'bg-success' : d.saved_vote === 'B' ? 'bg-danger' : 'bg-warning text-dark');
+    }
+});
+updateProgress();
+
+// Comment C# label search/filter
+document.getElementById('commentSearch').addEventListener('input', function() {
+    const q = this.value.toLowerCase().trim();
+    document.querySelectorAll('.comment-card').forEach(c => {
+        c.style.display = (!q || c.dataset.label.includes(q)) ? '' : 'none';
+    });
+});
+
+// Click C# reference links to scroll to comment and highlight
+document.querySelectorAll('.ref-link').forEach(link => {
+    link.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const targetId = this.textContent.trim();
+        const el = document.getElementById('comment-' + targetId);
+        if (el) {
+            const card = el.closest('.comment-card');
+            card.scrollIntoView({behavior: 'smooth', block: 'center'});
+            document.querySelectorAll('.comment-card').forEach(c => c.classList.remove('highlight'));
+            card.classList.add('highlight');
+            setTimeout(() => card.classList.remove('highlight'), 3000);
+        }
+    });
+});
+</script>
+{% endblock %}

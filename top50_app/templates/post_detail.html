@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} - Top-50 Review{% endblock %}
+{% block content %}
+
+<!-- Nav -->
+<div class="d-flex justify-content-between mb-3">
+    {% if prev_id %}
+    <a href="{{ url_for('post_detail', post_id=prev_id, dataset=dataset, **{'class': post_class}) }}" class="btn btn-sm btn-outline-secondary">&larr; Previous</a>
+    {% else %}<span></span>{% endif %}
+    <a href="{{ url_for('dashboard', dataset=dataset, **{'class': post_class}) }}" class="btn btn-sm btn-outline-dark">Dashboard</a>
+    {% if next_id %}
+    <a href="{{ url_for('post_detail', post_id=next_id, dataset=dataset, **{'class': post_class}) }}" class="btn btn-sm btn-outline-secondary">Next &rarr;</a>
+    {% else %}<span></span>{% endif %}
+</div>
+
+<!-- Post header -->
+<div class="card mb-3" style="border-left: 4px solid #0ea5e9; border-radius: 8px;">
+    <div class="card-header d-flex justify-content-between align-items-center" style="background: #f0f4f8; border-bottom: 1px solid #e2e8f0;">
+        <h6 class="mb-0">
+            <code class="me-2">{{ post.post_id }}</code>{{ post.title }}
+            {% for label in post.labels %}
+            <span class="badge bg-secondary ms-2" style="font-size:0.7rem;">{{ label }}</span>
+            {% endfor %}
+        </h6>
+        <div class="d-flex gap-2 align-items-center">
+            <span class="badge bg-warning text-dark" title="Upvotes" style="font-size:0.8rem;">&#9650; {{ post.upvotes }}</span>
+            <span class="badge bg-light text-dark" title="Upvote ratio" style="font-size:0.8rem;">{{ (post.upvote_ratio * 100)|round|int }}%</span>
+            <a href="{{ post.link }}" target="_blank" class="btn btn-sm btn-outline-danger">Reddit</a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- LEFT: Post body + Comments -->
+    <div class="col-lg-5">
+        <div class="sticky-panel">
+            <!-- Post body -->
+            <div class="card mb-3">
+                <div class="card-header"><h6 class="mb-0">Original Reddit Post</h6></div>
+                <div class="card-body" style="max-height:200px; overflow-y:auto;">
+                    <div class="post-body-text border rounded p-2 bg-light" style="font-size:0.85rem; white-space:pre-wrap; word-break:break-word;">{{ post.body }}</div>
+                    <div class="mt-2 text-muted" style="font-size:0.78rem;">
+                        <strong>u/{{ post.author }}</strong> &middot; {{ post.date }}
+                        &middot; {{ post.total_comments }} total comments
+                        &middot; {{ post.total_top_level_comments }} top-level
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comments -->
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">Comments ({{ post.comments|length }})</h6>
+                    <div class="d-flex gap-2">
+                        <input type="text" id="commentSearch" class="form-control form-control-sm"
+                               style="width:140px; font-size:0.78rem;" placeholder="Filter by C# label...">
+                        <select id="commentSort" class="form-select form-select-sm" style="width:auto; font-size:0.78rem;">
+                            <option value="order">Original</option>
+                            <option value="upvotes">By upvotes</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card-body source-panel" id="commentsContainer">
+                    {% for c in post.comments %}
+                    <div class="comment-card" data-label="{{ c.label|lower }}" data-upvotes="{{ c.upvotes }}">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="comment-label" id="comment-{{ c.label }}">{{ c.label }} &middot; u/{{ c.author }}</span>
+                            <span class="badge bg-warning text-dark" style="font-size:0.7rem;">&#9650; {{ c.upvotes }}</span>
+                        </div>
+                        <div class="comment-text">{{ c.body }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: LLM Analysis -->
+    <div class="col-lg-7">
+        <div class="row">
+            <!-- Opus -->
+            <div class="col-lg-6">
+                <div class="card mb-3 section-card" style="border-left: 3px solid #7c3aed;">
+                    <div class="card-header" style="background: #f5f3ff;">
+                        <h6 class="mb-0" style="color: #7c3aed;">Claude Opus</h6>
+                    </div>
+                    <div class="card-body">
+                        {% if opus %}
+                        <div class="llm-block mb-3">
+                            <div class="llm-block-title">Summary</div>
+                            <p style="font-size:0.85rem;">{{ opus.summary }}</p>
+                        </div>
+
+                        {% if opus.unique_advice %}
+                        <div class="llm-block mb-3">
+                            <div class="llm-block-title">Unique Advice</div>
+                            {% for a in opus.unique_advice %}
+                            <div class="advice-item">
+                                <span class="badge agreement-{{ a.agreement }}">{{ a.agreement }}</span>
+                                <span style="font-size:0.85rem;">{{ a.advice }}</span>
+                                <div class="advice-refs">
+                                    {% if a.support %}<span class="ref-support">Support: {% for e in a.support %}<a href="#comment-{{ e }}" class="ref-link">{{ e }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+                                    {% if a.counterpoints %}<span class="ref-counter">Counter: {% for e in a.counterpoints %}<a href="#comment-{{ e }}" class="ref-link">{{ e }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        {% if opus.divergences %}
+                        <div class="llm-block mb-3">
+                            <div class="llm-block-title">Divergences</div>
+                            {% for d in opus.divergences %}
+                            <div class="divergence-item">
+                                <strong style="font-size:0.85rem;">{{ d.topic }}</strong>
+                                <div class="div-view-a">View A: {{ d.view_a }} <span class="ref-support">[{% for e in d.evidence_a %}<a href="#comment-{{ e }}" class="ref-link">{{ e }}</a>{% if not loop.last %}, {% endif %}{% endfor %}]</span></div>
+                                <div class="div-view-b">View B: {{ d.view_b }} <span class="ref-counter">[{% for e in d.evidence_b %}<a href="#comment-{{ e }}" class="ref-link">{{ e }}</a>{% if not loop.last %}, {% endif %}{% endfor %}]</span></div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        {% if opus.clinically_relevant_notes %}
+                        <div class="llm-block mb-3">
+                            <div class="llm-block-title">Clinically Relevant Notes</div>
+                            <ul style="font-size:0.85rem; padding-left:18px;">
+                                {% for n in opus.clinically_relevant_notes %}<li>{{ n }}</li>{% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+
+                        {% if opus.data_quality %}
+                        <div class="llm-block">
+                            <div class="llm-block-title">Data Quality</div>
+                            <p style="font-size:0.85rem;">{{ opus.data_quality }}</p>
+                        </div>
+                        {% endif %}
+                        {% else %}
+                        <p class="text-muted fst-italic" style="font-size:0.85rem;">Not yet computed. Run <code>python run_llm.py</code></p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- GPT 5.5 -->
+            <div class="col-lg-6">
+                <div class="card mb-3 section-card" style="border-left: 3px solid #059669;">
+                    <div class="card-header" style="background: #ecfdf5;">
+                        <h6 class="mb-0" style="color: #059669;">GPT 5.5</h6>
+                    </div>
+                    <div class="card-body">
+                        {% if gpt55 %}
+                        <div class="llm-block mb-3">
+                            <div class="llm-block-title">Summary</div>
+                            <p style="font-size:0.85rem;">{{ gpt55.summary }}</p>
+                        </div>
+
+                        {% if gpt55.unique_advice %}
+                        <div class="llm-block mb-3">
+                            <div class="llm-block-title">Unique Advice</div>
+                            {% for a in gpt55.unique_advice %}
+                            <div class="advice-item">
+                                <span class="badge agreement-{{ a.agreement }}">{{ a.agreement }}</span>
+                                <span style="font-size:0.85rem;">{{ a.advice }}</span>
+                                <div class="advice-refs">
+                                    {% if a.support %}<span class="ref-support">Support: {% for e in a.support %}<a href="#comment-{{ e }}" class="ref-link">{{ e }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+                                    {% if a.counterpoints %}<span class="ref-counter">Counter: {% for e in a.counterpoints %}<a href="#comment-{{ e }}" class="ref-link">{{ e }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        {% if gpt55.divergences %}
+                        <div class="llm-block mb-3">
+                            <div class="llm-block-title">Divergences</div>
+                            {% for d in gpt55.divergences %}
+                            <div class="divergence-item">
+                                <strong style="font-size:0.85rem;">{{ d.topic }}</strong>
+                                <div class="div-view-a">View A: {{ d.view_a }} <span class="ref-support">[{% for e in d.evidence_a %}<a href="#comment-{{ e }}" class="ref-link">{{ e }}</a>{% if not loop.last %}, {% endif %}{% endfor %}]</span></div>
+                                <div class="div-view-b">View B: {{ d.view_b }} <span class="ref-counter">[{% for e in d.evidence_b %}<a href="#comment-{{ e }}" class="ref-link">{{ e }}</a>{% if not loop.last %}, {% endif %}{% endfor %}]</span></div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        {% if gpt55.clinically_relevant_notes %}
+                        <div class="llm-block mb-3">
+                            <div class="llm-block-title">Clinically Relevant Notes</div>
+                            <ul style="font-size:0.85rem; padding-left:18px;">
+                                {% for n in gpt55.clinically_relevant_notes %}<li>{{ n }}</li>{% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+
+                        {% if gpt55.data_quality %}
+                        <div class="llm-block">
+                            <div class="llm-block-title">Data Quality</div>
+                            <p style="font-size:0.85rem;">{{ gpt55.data_quality }}</p>
+                        </div>
+                        {% endif %}
+                        {% else %}
+                        <p class="text-muted fst-italic" style="font-size:0.85rem;">Not yet computed. Run <code>python run_llm.py</code></p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Comment sorting
+document.getElementById('commentSort').addEventListener('change', function() {
+    const container = document.getElementById('commentsContainer');
+    const cards = Array.from(container.querySelectorAll('.comment-card'));
+    if (this.value === 'upvotes') {
+        cards.sort((a, b) => parseInt(b.dataset.upvotes) - parseInt(a.dataset.upvotes));
+    } else {
+        cards.sort((a, b) => a.originalIndex - b.originalIndex);
+    }
+    cards.forEach(c => container.appendChild(c));
+});
+// Store original order
+document.querySelectorAll('.comment-card').forEach((c, i) => c.originalIndex = i);
+
+// Comment C# label search/filter
+document.getElementById('commentSearch').addEventListener('input', function() {
+    const q = this.value.toLowerCase().trim();
+    document.querySelectorAll('.comment-card').forEach(c => {
+        c.style.display = (!q || c.dataset.label.includes(q)) ? '' : 'none';
+    });
+});
+
+// Click C# reference links to scroll to comment and highlight
+document.querySelectorAll('.ref-link').forEach(link => {
+    link.addEventListener('click', function(e) {
+        e.preventDefault();
+        const targetId = this.textContent.trim();
+        const el = document.getElementById('comment-' + targetId);
+        if (el) {
+            const card = el.closest('.comment-card');
+            card.scrollIntoView({behavior: 'smooth', block: 'center'});
+            document.querySelectorAll('.comment-card').forEach(c => c.classList.remove('highlight'));
+            card.classList.add('highlight');
+            setTimeout(() => card.classList.remove('highlight'), 3000);
+        }
+    });
+});
+</script>
+{% endblock %}

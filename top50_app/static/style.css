@@ -1,0 +1,110 @@
+html { scroll-behavior: smooth; }
+body { background: #f7f8fa; font-size: 0.92rem; }
+
+/* Custom scrollbar */
+.source-panel::-webkit-scrollbar { width: 6px; }
+.source-panel::-webkit-scrollbar-track { background: transparent; }
+.source-panel::-webkit-scrollbar-thumb { background: #c1c7cd; border-radius: 3px; }
+.source-panel::-webkit-scrollbar-thumb:hover { background: #a0a8b0; }
+
+/* Source panel (left side) */
+.sticky-panel { position: sticky; top: 1rem; }
+.source-panel { max-height: calc(100vh - 160px); overflow-y: auto; }
+
+/* Comment cards */
+.comment-card {
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    background: #fff;
+    transition: background 0.3s, box-shadow 0.3s;
+}
+.comment-card:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.comment-card.highlight {
+    background: #fff3cd;
+    border-color: #ffc107;
+    box-shadow: 0 0 8px rgba(255, 193, 7, 0.4);
+}
+.comment-label {
+    font-weight: 700;
+    color: #6c757d;
+    font-size: 0.8rem;
+    margin-bottom: 2px;
+}
+.comment-text { white-space: pre-wrap; word-break: break-word; line-height: 1.6; }
+
+/* Section cards */
+.section-card { border-radius: 10px; overflow: hidden; }
+.section-card .card-header { border-radius: 10px 10px 0 0; }
+
+/* LLM blocks */
+.llm-block-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #4a6fa5;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+/* Advice items */
+.advice-item {
+    padding: 6px 0;
+    border-bottom: 1px solid #f0f0f5;
+    font-size: 0.85rem;
+}
+.advice-item:last-child { border-bottom: none; }
+
+/* Agreement badges */
+.agreement-high { background: #d4edda !important; color: #155724 !important; font-size: 0.72rem; }
+.agreement-mixed { background: #fff3cd !important; color: #856404 !important; font-size: 0.72rem; }
+.agreement-low { background: #f8d7da !important; color: #721c24 !important; font-size: 0.72rem; }
+
+/* Advice refs */
+.advice-refs { margin-top: 3px; font-size: 0.75rem; color: #888; }
+.ref-support { color: #28a745; margin-right: 8px; }
+.ref-counter { color: #dc3545; }
+
+/* Divergence items */
+.divergence-item {
+    padding: 6px 0;
+    border-bottom: 1px solid #f0f0f5;
+    margin-bottom: 6px;
+}
+.divergence-item:last-child { border-bottom: none; margin-bottom: 0; }
+.div-view-a, .div-view-b { padding: 3px 0; font-size: 0.82rem; }
+.div-view-a { color: #155724; }
+.div-view-b { color: #721c24; }
+
+/* Post header accent */
+.card.mb-3:first-of-type {
+    border-radius: 8px;
+}
+
+/* Card hover lift */
+.section-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+/* Comment annotation card */
+.comment-annotation-card { border-left: 3px solid #ffc107; }
+.comment-annotation-card .card-header {
+    background: #f0f4f8;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+/* Divergence review */
+.divergence-card { transition: box-shadow 0.2s; }
+.divergence-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+.div-option:hover { opacity: 0.9; }
+.ref-link {
+    color: #4a6fa5;
+    text-decoration: underline;
+    cursor: pointer;
+    font-weight: 600;
+}
+.ref-link:hover { color: #1a5276; }

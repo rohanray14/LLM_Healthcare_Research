@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Top-50 Review{% endblock %}
+{% block content %}
+
+<div class="row mb-3">
+    <div class="col-12">
+        <h5>{{ dataset_label }} - Top Posts by Upvotes per TIN Class</h5>
+        <form method="GET" class="row g-2 align-items-end mb-3">
+            <input type="hidden" name="dataset" value="{{ dataset }}">
+            <div class="col-auto">
+                <input type="text" name="search" class="form-control form-control-sm"
+                       value="{{ search }}" placeholder="Search title or ID...">
+            </div>
+            <div class="col-auto">
+                <select name="class" class="form-select form-select-sm" style="width:auto;"
+                        onchange="this.form.submit()">
+                    <option value="">All Classes</option>
+                    {% for cls in classes %}
+                    <option value="{{ cls }}" {% if selected == cls %}selected{% endif %}>{{ cls }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <select name="sort" class="form-select form-select-sm" style="width:auto;"
+                        onchange="this.form.submit()">
+                    <option value="upvotes" {% if sort_by == 'upvotes' %}selected{% endif %}>Sort: Upvotes</option>
+                    <option value="comments" {% if sort_by == 'comments' %}selected{% endif %}>Sort: Comments</option>
+                    <option value="date" {% if sort_by == 'date' %}selected{% endif %}>Sort: Date</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
+            </div>
+            <div class="col-auto">
+                <a href="{{ url_for('dashboard', dataset=dataset) }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary stats -->
+<div class="d-flex gap-3 mb-3 flex-wrap">
+    <div class="card border-0 shadow-sm" style="min-width:140px;">
+        <div class="card-body py-2 px-3 text-center">
+            <div class="text-muted" style="font-size:0.75rem;">Total Posts</div>
+            <div class="fw-bold" style="font-size:1.3rem;">{{ total_posts }}</div>
+        </div>
+    </div>
+    <div class="card border-0 shadow-sm" style="min-width:140px;">
+        <div class="card-body py-2 px-3 text-center">
+            <div class="text-muted" style="font-size:0.75rem;">Classes</div>
+            <div class="fw-bold" style="font-size:1.3rem;">{{ classes|length }}</div>
+        </div>
+    </div>
+    <div class="card border-0 shadow-sm" style="min-width:140px;">
+        <div class="card-body py-2 px-3 text-center">
+            <div class="text-muted" style="font-size:0.75rem;">Opus Done</div>
+            <div class="fw-bold" style="font-size:1.3rem; color:#22c55e;">{{ opus_done }}</div>
+        </div>
+    </div>
+    <div class="card border-0 shadow-sm" style="min-width:140px;">
+        <div class="card-body py-2 px-3 text-center">
+            <div class="text-muted" style="font-size:0.75rem;">GPT 5.5 Done</div>
+            <div class="fw-bold" style="font-size:1.3rem; color:#22c55e;">{{ gpt55_done }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Class pills -->
+<div class="mb-3">
+    <a href="{{ url_for('dashboard', dataset=dataset, search=search, sort=sort_by) }}"
+       class="btn btn-sm mb-1 {% if not selected %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        All ({{ total_all }})
+    </a>
+    {% for cls in classes %}
+    <a href="{{ url_for('dashboard', dataset=dataset, search=search, sort=sort_by, **{'class': cls}) }}"
+       class="btn btn-sm mb-1 {% if selected == cls %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        {{ cls }} ({{ class_counts[cls] }})
+    </a>
+    {% endfor %}
+</div>
+
+<div class="table-responsive">
+    <table class="table table-striped table-hover table-sm">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Post ID</th>
+                <th class="sortable" data-col="title" style="cursor:pointer;">Title <span class="sort-arrow"></span></th>
+                <th>Labels</th>
+                <th class="sortable" data-col="upvotes" style="cursor:pointer;">Upvotes <span class="sort-arrow"></span></th>
+                <th class="sortable" data-col="comments" style="cursor:pointer;">Comments <span class="sort-arrow"></span></th>
+                <th class="sortable" data-col="date" style="cursor:pointer;">Date <span class="sort-arrow"></span></th>
+                <th>LLM</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for post in posts %}
+            <tr data-upvotes="{{ post.upvotes }}"
+                data-comments="{{ post.total_top_level_comments }}"
+                data-date="{{ post.date }}"
+                data-title="{{ post.title|lower }}">
+                <td class="row-num">{{ loop.index }}</td>
+                <td><code>{{ post.post_id }}</code></td>
+                <td>{{ post.title[:70] }}{% if post.title|length > 70 %}...{% endif %}</td>
+                <td>
+                    {% for label in post.labels %}
+                    <span class="badge bg-secondary" style="font-size:0.7rem;">{{ label }}</span>
+                    {% endfor %}
+                </td>
+                <td><span class="badge bg-warning text-dark">{{ post.upvotes }}</span></td>
+                <td>{{ post.total_top_level_comments }}</td>
+                <td><small class="text-muted">{{ post.date }}</small></td>
+                <td>
+                    <span class="badge {% if post.has_opus %}bg-success{% else %}bg-light text-muted{% endif %}" style="font-size:0.65rem;">Opus</span>
+                    <span class="badge {% if post.has_gpt55 %}bg-success{% else %}bg-light text-muted{% endif %}" style="font-size:0.65rem;">GPT</span>
+                </td>
+                <td>
+                    <a href="{{ url_for('post_detail', post_id=post.post_id, dataset=dataset, **{'class': selected}) }}" class="btn btn-sm btn-outline-primary">View</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if not posts %}
+<div class="alert alert-info">No posts found matching your filters.</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const MONTHS = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+function parseDate(s) {
+    // "06 Jul 2022" or similar
+    const parts = s.trim().split(' ');
+    if (parts.length === 3) {
+        return new Date(parseInt(parts[2]), MONTHS[parts[1]] || 0, parseInt(parts[0]));
+    }
+    return new Date(0);
+}
+
+let sortState = {};
+
+document.querySelectorAll('.sortable').forEach(th => {
+    th.addEventListener('click', function() {
+        const col = this.dataset.col;
+        // Toggle direction
+        if (sortState.col === col) {
+            sortState.asc = !sortState.asc;
+        } else {
+            sortState = { col: col, asc: false }; // default descending
+        }
+
+        const tbody = document.querySelector('table tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+
+        rows.sort((a, b) => {
+            let va, vb;
+            if (col === 'upvotes' || col === 'comments') {
+                va = parseInt(a.dataset[col]) || 0;
+                vb = parseInt(b.dataset[col]) || 0;
+            } else if (col === 'date') {
+                va = parseDate(a.dataset.date).getTime();
+                vb = parseDate(b.dataset.date).getTime();
+            } else if (col === 'title') {
+                va = a.dataset.title;
+                vb = b.dataset.title;
+                return sortState.asc ? va.localeCompare(vb) : vb.localeCompare(va);
+            }
+            return sortState.asc ? va - vb : vb - va;
+        });
+
+        rows.forEach((row, i) => {
+            row.querySelector('.row-num').textContent = i + 1;
+            tbody.appendChild(row);
+        });
+
+        // Update arrows
+        document.querySelectorAll('.sort-arrow').forEach(el => el.textContent = '');
+        this.querySelector('.sort-arrow').textContent = sortState.asc ? ' \u25B2' : ' \u25BC';
+    });
+});
+</script>
+{% endblock %}
