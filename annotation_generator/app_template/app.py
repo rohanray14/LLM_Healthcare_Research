@@ -17,6 +17,9 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
 
 DB_SCHEMA = os.environ.get("DB_SCHEMA", "")
+PEER_SCHEMA = os.environ.get("DB_SCHEMA_PEER", "peer")
+EXPERT_SCHEMA = os.environ.get("DB_SCHEMA_EXPERT", "expert")
+
 if DB_SCHEMA and "postgresql" in app.config["SQLALCHEMY_DATABASE_URI"]:
     app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
         "connect_args": {"options": f"-csearch_path={DB_SCHEMA}"}
@@ -25,6 +28,44 @@ if DB_SCHEMA and "postgresql" in app.config["SQLALCHEMY_DATABASE_URI"]:
 db.init_app(app)
 
 USING_SQLITE = "sqlite" in app.config["SQLALCHEMY_DATABASE_URI"]
+
+# ── Dynamic schema routing (peer vs expert) ──────────
+# Cache project_type lookups: slug → "peer" or "expert"
+_project_type_cache = {}
+
+
+def _get_project_type(slug):
+    """Look up project type with caching."""
+    if slug not in _project_type_cache:
+        project = Project.query.filter_by(slug=slug).first()
+        if project:
+            config = json.loads(project.config_json or "{}")
+            _project_type_cache[slug] = config.get("project_type", "peer")
+        else:
+            return None
+    return _project_type_cache[slug]
+
+
+@app.before_request
+def set_schema_for_request():
+    """Set search_path based on project type: peer or expert data schema."""
+    if USING_SQLITE or not DB_SCHEMA:
+        return
+    # Extract slug from /p/<slug>/... URLs
+    path = request.path
+    if path.startswith("/p/"):
+        parts = path.split("/")
+        if len(parts) >= 3:
+            slug = parts[2]
+            ptype = _get_project_type(slug)
+            if ptype == "expert":
+                data_schema = EXPERT_SCHEMA
+            else:
+                data_schema = PEER_SCHEMA
+            db.session.execute(db.text(f"SET search_path TO {data_schema}, {DB_SCHEMA}"))
+            return
+    # Non-project routes: shared schema only
+    db.session.execute(db.text(f"SET search_path TO {DB_SCHEMA}"))
 
 
 # ── Setup page ────────────────────────────────────────
@@ -906,6 +947,7 @@ def delete_project(slug):
         import shutil
         shutil.rmtree(data_dir)
     clear_cache(slug)
+    _project_type_cache.pop(slug, None)
     return jsonify({"ok": True})
 
 
