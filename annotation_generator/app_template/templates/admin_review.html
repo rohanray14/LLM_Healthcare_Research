@@ -60,14 +60,20 @@ document.querySelectorAll('.comment-source').forEach(el => { const idx = parseIn
 function escHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
 function getLikertLabel(v) { return {'1':'Strongly Agree','2':'Agree','3':'Disagree','4':'Strongly Disagree','unsure':'Unsure'}[v] || v || '—'; }
 function getLikertBadgeClass(v) { if (v==='1') return 'success'; if (v==='2') return 'info'; if (v==='3') return 'orange'; if (v==='4') return 'danger'; return 'secondary'; }
+const SPAN_TYPE_STYLES = {
+    CLAIM:  { bg: '#fee2e2', border: '#ef4444' },
+    HEDGED: { bg: '#fef9c3', border: '#eab308' },
+};
 function highlightText(rawText, spans, color) {
     spans.sort((a,b) => a.start - b.start);
     const merged = []; for (const h of spans) { if (merged.length && merged[merged.length-1].end > h.start) continue; merged.push(h); }
     let html = '', cursor = 0;
     for (const h of merged) {
         if (h.start > cursor) html += escHtml(rawText.slice(cursor, h.start));
-        const title = `FA: ${getLikertLabel(h.verdict)}, PH: ${getLikertLabel(h.harm_verdict)}${h.annotation ? ' — '+h.annotation : ''}`;
-        html += `<mark style="background:${color}22; border-bottom:2px solid ${color};" title="${escHtml(title)}">${escHtml(rawText.slice(h.start, h.end))}</mark>`;
+        const st = SPAN_TYPE_STYLES[h.span_type] || SPAN_TYPE_STYLES.CLAIM;
+        const label = h.span_type || 'CLAIM';
+        const title = `[${label}] FA: ${getLikertLabel(h.verdict)}, PH: ${getLikertLabel(h.harm_verdict)}${h.annotation ? ' — '+h.annotation : ''}`;
+        html += `<mark style="background:${st.bg}; border-bottom:2px solid ${st.border};" title="${escHtml(title)}">${escHtml(rawText.slice(h.start, h.end))}</mark>`;
         cursor = h.end;
     }
     if (cursor < rawText.length) html += escHtml(rawText.slice(cursor));
