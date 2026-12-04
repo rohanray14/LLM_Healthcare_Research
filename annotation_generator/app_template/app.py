@@ -907,25 +907,26 @@ def admin_export_csv(slug):
                         hedge_spans = " | ".join(s.highlighted_text for s in e_spans if s.span_type == "HEDGED")
                         c_out.append(base + [ename, claim_spans, hedge_spans, code_str, exclude])
 
-        # Write 4 CSV files into a ZIP
-        import zipfile
+        # Write 4 sheets into XLSX
+        import openpyxl
+        wb = openpyxl.Workbook()
+        for i, (name, header, rows) in enumerate([
+            ("annotations", span_header, span_rows),
+            ("multi_annotator_IAA", span_header, span_multi_rows),
+            ("annotations_comment_level", comment_header, comment_rows),
+            ("multi_annotator_IAA_comment_level", comment_header, comment_multi_rows),
+        ]):
+            ws = wb.active if i == 0 else wb.create_sheet()
+            ws.title = name
+            ws.append(header)
+            for row in rows:
+                ws.append(row)
         buf = io.BytesIO()
-        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-            for name, header, rows in [
-                ("annotations.csv", span_header, span_rows),
-                ("multi_annotator_IAA.csv", span_header, span_multi_rows),
-                ("annotations_comment_level.csv", comment_header, comment_rows),
-                ("multi_annotator_IAA_comment_level.csv", comment_header, comment_multi_rows),
-            ]:
-                out = io.StringIO()
-                w = csv.writer(out)
-                w.writerow(header)
-                w.writerows(rows)
-                zf.writestr(name, out.getvalue())
+        wb.save(buf)
         buf.seek(0)
         return Response(buf.getvalue(),
-                        mimetype="application/zip",
-                        headers={"Content-Disposition": f"attachment; filename={project.slug}_annotations.zip"})
+                        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": f"attachment; filename={project.slug}_annotations.xlsx"})
     else:
         # Expert export — include all comments, even unannotated
         annots_by_comment = defaultdict(list)
