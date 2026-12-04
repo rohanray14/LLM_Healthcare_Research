@@ -27,57 +27,69 @@
     {% endif %}
 {% endfor %}
 
-{% if peer_projects %}
-<h6 class="text-muted mb-2"><span class="badge bg-success me-1">Peer Advice</span> Projects</h6>
-<div class="row g-3 mb-4">
-    {% for project in peer_projects %}
-    <div class="col-md-4">
-        <div class="card h-100 border-0 shadow-sm">
+<div class="row g-4 mb-4">
+    <!-- Peer Advice column -->
+    <div class="col-lg-6">
+        <div class="card border-success mb-3">
+            <div class="card-header bg-success text-white"><h6 class="mb-0">Peer Advice Projects</h6></div>
             <div class="card-body">
-                <h5 class="card-title">{{ project.name }}</h5>
-                <p class="text-muted small mb-2">
-                    <code>/p/{{ project.slug }}/</code>
-                </p>
-                <span class="badge bg-primary">Owner</span>
-                {% set annotator_count = project.members | selectattr('role', 'equalto', 'annotator') | list | length %}
-                <span class="badge bg-secondary">{{ annotator_count }} {{ 'member' if annotator_count == 1 else 'members' }}</span>
-            </div>
-            <div class="card-footer bg-transparent border-0 d-flex gap-2">
-                <a href="{{ url_for('project_dashboard', slug=project.slug) }}" class="btn btn-sm btn-outline-primary">Dashboard</a>
-                <a href="{{ url_for('project_admin', slug=project.slug) }}" class="btn btn-sm btn-outline-warning">Admin</a>
-                <button class="btn btn-sm btn-outline-danger ms-auto" onclick="deleteProject('{{ project.slug }}', '{{ project.name }}')">Delete</button>
+                {% if peer_projects %}
+                <div class="d-flex flex-column gap-3">
+                    {% for project in peer_projects %}
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body py-2">
+                            <h6 class="card-title mb-1">{{ project.name }}</h6>
+                            <p class="text-muted small mb-2"><code>/p/{{ project.slug }}/</code></p>
+                            <span class="badge bg-primary">Owner</span>
+                            {% set annotator_count = project.members | selectattr('role', 'equalto', 'annotator') | list | length %}
+                            <span class="badge bg-secondary">{{ annotator_count }} {{ 'member' if annotator_count == 1 else 'members' }}</span>
+                        </div>
+                        <div class="card-footer bg-transparent border-0 d-flex gap-2 py-2">
+                            <a href="{{ url_for('project_dashboard', slug=project.slug) }}" class="btn btn-sm btn-outline-primary">Dashboard</a>
+                            <a href="{{ url_for('project_admin', slug=project.slug) }}" class="btn btn-sm btn-outline-warning">Admin</a>
+                            <button class="btn btn-sm btn-outline-danger ms-auto" onclick="deleteProject('{{ project.slug }}', '{{ project.name }}')">Delete</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">No peer advice projects yet.</p>
+                {% endif %}
             </div>
         </div>
     </div>
-    {% endfor %}
-</div>
-{% endif %}
 
-{% if expert_projects %}
-<h6 class="text-muted mb-2"><span class="badge bg-warning text-dark me-1">Expert Advice</span> Projects</h6>
-<div class="row g-3 mb-4">
-    {% for project in expert_projects %}
-    <div class="col-md-4">
-        <div class="card h-100 border-0 shadow-sm">
+    <!-- Expert Advice column -->
+    <div class="col-lg-6">
+        <div class="card border-warning mb-3">
+            <div class="card-header bg-warning text-dark"><h6 class="mb-0">Expert Advice Projects</h6></div>
             <div class="card-body">
-                <h5 class="card-title">{{ project.name }}</h5>
-                <p class="text-muted small mb-2">
-                    <code>/p/{{ project.slug }}/</code>
-                </p>
-                <span class="badge bg-primary">Owner</span>
-                {% set annotator_count = project.members | selectattr('role', 'equalto', 'annotator') | list | length %}
-                <span class="badge bg-secondary">{{ annotator_count }} {{ 'member' if annotator_count == 1 else 'members' }}</span>
-            </div>
-            <div class="card-footer bg-transparent border-0 d-flex gap-2">
-                <a href="{{ url_for('project_dashboard', slug=project.slug) }}" class="btn btn-sm btn-outline-primary">Dashboard</a>
-                <a href="{{ url_for('project_admin', slug=project.slug) }}" class="btn btn-sm btn-outline-warning">Admin</a>
-                <button class="btn btn-sm btn-outline-danger ms-auto" onclick="deleteProject('{{ project.slug }}', '{{ project.name }}')">Delete</button>
+                {% if expert_projects %}
+                <div class="d-flex flex-column gap-3">
+                    {% for project in expert_projects %}
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body py-2">
+                            <h6 class="card-title mb-1">{{ project.name }}</h6>
+                            <p class="text-muted small mb-2"><code>/p/{{ project.slug }}/</code></p>
+                            <span class="badge bg-primary">Owner</span>
+                            {% set annotator_count = project.members | selectattr('role', 'equalto', 'annotator') | list | length %}
+                            <span class="badge bg-secondary">{{ annotator_count }} {{ 'member' if annotator_count == 1 else 'members' }}</span>
+                        </div>
+                        <div class="card-footer bg-transparent border-0 d-flex gap-2 py-2">
+                            <a href="{{ url_for('project_dashboard', slug=project.slug) }}" class="btn btn-sm btn-outline-primary">Dashboard</a>
+                            <a href="{{ url_for('project_admin', slug=project.slug) }}" class="btn btn-sm btn-outline-warning">Admin</a>
+                            <button class="btn btn-sm btn-outline-danger ms-auto" onclick="deleteProject('{{ project.slug }}', '{{ project.name }}')">Delete</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">No expert advice projects yet.</p>
+                {% endif %}
             </div>
         </div>
     </div>
-    {% endfor %}
 </div>
-{% endif %}
 {% endif %}
 
 {% if member_projects %}
