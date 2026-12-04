@@ -2,32 +2,207 @@
 {% block title %}Create New Project{% endblock %}
 {% block content %}
 
-<div class="container" style="max-width: 800px;">
+<div class="container" style="max-width: 860px;">
     <div class="d-flex align-items-center gap-2 mb-3">
         <a href="{{ url_for('home') }}" class="btn btn-sm btn-outline-secondary">Back</a>
         <h4 class="mb-0">Create New Project</h4>
     </div>
 
-    <!-- Step 1: Upload -->
+    <!-- Progress bar -->
+    <div class="d-flex align-items-center gap-2 mb-4">
+        <div class="step-indicator active" data-step="1"><span class="step-num-ind">1</span> Database</div>
+        <div class="step-connector"></div>
+        <div class="step-indicator" data-step="2"><span class="step-num-ind">2</span> Upload</div>
+        <div class="step-connector"></div>
+        <div class="step-indicator" data-step="3"><span class="step-num-ind">3</span> Configure</div>
+    </div>
+
+    <!-- ─── STEP 1: DATABASE ─── -->
     <div class="step active" id="step1">
-        <div class="card">
-            <div class="card-header"><h5 class="mb-0">Step 1: Upload Your Dataset</h5></div>
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white"><h5 class="mb-0">Step 1: Where should your data live?</h5></div>
+            <div class="card-body">
+                <p class="text-muted mb-4">Choose how to store your annotations. You can always change this later.</p>
+
+                <div class="row g-3 mb-3">
+                    <!-- Option A: Hosted -->
+                    <div class="col-md-4">
+                        <div class="db-option-card card h-100 border-2 selected" data-option="hosted">
+                            <div class="card-body text-center">
+                                <div class="db-icon mb-2" style="font-size:2rem;">&#9729;</div>
+                                <h6>Use Our Database</h6>
+                                <span class="badge bg-success mb-2">Recommended</span>
+                                <p class="text-muted small mb-0">Zero setup. Data stored on our managed PostgreSQL. Free for all projects.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Option B: Own DB -->
+                    <div class="col-md-4">
+                        <div class="db-option-card card h-100 border-2" data-option="own">
+                            <div class="card-body text-center">
+                                <div class="db-icon mb-2" style="font-size:2rem;">&#128279;</div>
+                                <h6>Connect Your Own</h6>
+                                <span class="badge bg-info mb-2">PostgreSQL</span>
+                                <p class="text-muted small mb-0">Bring your own PostgreSQL from Neon, Supabase, or any provider. Full control.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Option C: Local -->
+                    <div class="col-md-4">
+                        <div class="db-option-card card h-100 border-2" data-option="local">
+                            <div class="card-body text-center">
+                                <div class="db-icon mb-2" style="font-size:2rem;">&#128187;</div>
+                                <h6>Local / SQLite</h6>
+                                <span class="badge bg-warning text-dark mb-2">Testing Only</span>
+                                <p class="text-muted small mb-0">No setup needed. Data stored locally. Not persistent on cloud deploys.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Expandable: Own DB setup guide -->
+                <div id="ownDbGuide" class="d-none">
+                    <hr>
+                    <h6 class="mb-3">Set up your PostgreSQL database</h6>
+                    <p class="text-muted small">Pick a provider below, follow the steps, then paste your connection string to test it.</p>
+
+                    <ul class="nav nav-pills nav-fill mb-3" id="providerTabs">
+                        <li class="nav-item">
+                            <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#neonGuide">Neon <span class="badge bg-success ms-1">Free</span></button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#supabaseGuide">Supabase <span class="badge bg-success ms-1">Free</span></button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#otherGuide">Other PostgreSQL</button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <!-- Neon -->
+                        <div class="tab-pane fade show active" id="neonGuide">
+                            <div class="guide-steps">
+                                <div class="guide-step">
+                                    <span class="step-num bg-primary text-white">1</span>
+                                    <div>
+                                        <strong>Create a free Neon account</strong><br>
+                                        <span class="text-muted small">Go to <a href="https://neon.tech" target="_blank">neon.tech</a> and sign up with GitHub or email. No credit card needed.</span>
+                                    </div>
+                                </div>
+                                <div class="guide-step">
+                                    <span class="step-num bg-primary text-white">2</span>
+                                    <div>
+                                        <strong>Create a new project</strong><br>
+                                        <span class="text-muted small">Click "New Project", name it anything (e.g. "annotations"), pick the region closest to you, and click Create.</span>
+                                    </div>
+                                </div>
+                                <div class="guide-step">
+                                    <span class="step-num bg-primary text-white">3</span>
+                                    <div>
+                                        <strong>Copy the connection string</strong><br>
+                                        <span class="text-muted small">On the dashboard, you'll see a connection string starting with <code>postgresql://</code>. Click the copy icon and paste it below.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Supabase -->
+                        <div class="tab-pane fade" id="supabaseGuide">
+                            <div class="guide-steps">
+                                <div class="guide-step">
+                                    <span class="step-num bg-primary text-white">1</span>
+                                    <div>
+                                        <strong>Create a free Supabase account</strong><br>
+                                        <span class="text-muted small">Go to <a href="https://supabase.com" target="_blank">supabase.com</a> and sign up with GitHub. No credit card needed.</span>
+                                    </div>
+                                </div>
+                                <div class="guide-step">
+                                    <span class="step-num bg-primary text-white">2</span>
+                                    <div>
+                                        <strong>Create a new project</strong><br>
+                                        <span class="text-muted small">Click "New Project", set a database password (save it!), pick a region, and click Create. Wait ~2 minutes for provisioning.</span>
+                                    </div>
+                                </div>
+                                <div class="guide-step">
+                                    <span class="step-num bg-primary text-white">3</span>
+                                    <div>
+                                        <strong>Get the connection string</strong><br>
+                                        <span class="text-muted small">Go to <strong>Settings &rarr; Database &rarr; Connection string &rarr; URI</strong>. Copy the string and replace <code>[YOUR-PASSWORD]</code> with the password you set. Paste below.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Other -->
+                        <div class="tab-pane fade" id="otherGuide">
+                            <div class="guide-steps">
+                                <div class="guide-step">
+                                    <span class="step-num bg-primary text-white">1</span>
+                                    <div>
+                                        <strong>Get your PostgreSQL connection string</strong><br>
+                                        <span class="text-muted small">From any provider (AWS RDS, Render, Railway, DigitalOcean, self-hosted), find the connection URI. It looks like:</span>
+                                        <code class="d-block mt-1 small">postgresql://user:password@host:5432/dbname</code>
+                                    </div>
+                                </div>
+                                <div class="guide-step">
+                                    <span class="step-num bg-primary text-white">2</span>
+                                    <div>
+                                        <strong>Make sure the database is accessible</strong><br>
+                                        <span class="text-muted small">Ensure your database allows external connections (check firewall/allowlist settings on your provider).</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Connection string input + test -->
+                    <div class="mt-3 p-3 bg-light rounded">
+                        <label class="form-label fw-bold">Paste your connection string</label>
+                        <div class="input-group">
+                            <input type="text" id="dbUrl" class="form-control form-control-sm" placeholder="postgresql://user:password@host:5432/dbname" autocomplete="off">
+                            <button class="btn btn-sm btn-outline-primary" id="testDbBtn" type="button">Test Connection</button>
+                        </div>
+                        <div id="dbTestResult" class="mt-2 small d-none"></div>
+                        <p class="text-muted small mt-2 mb-0">Your connection string is stored securely and only used for this project. Tables are created automatically.</p>
+                    </div>
+                </div>
+
+                <!-- Local warning -->
+                <div id="localWarning" class="d-none">
+                    <hr>
+                    <div class="alert alert-warning mb-0">
+                        <strong>Heads up:</strong> SQLite stores data in a local file. If you're running on a cloud platform (Render, Railway, etc.), your data will be <strong>lost on every deploy</strong>. This option is best for local testing only.
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex justify-content-end">
+                    <button class="btn btn-primary" id="step1Next">Continue to Upload</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── STEP 2: UPLOAD ─── -->
+    <div class="step" id="step2">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white"><h5 class="mb-0">Step 2: Upload Your Dataset</h5></div>
             <div class="card-body">
                 <p class="text-muted">Upload a CSV or Excel file. Each row = one comment. Columns should include a post ID, comment text, and optionally post title, body, comment ID, and themes.</p>
                 <div class="mb-3">
                     <input type="file" id="dataFile" class="form-control" accept=".csv,.xlsx,.xls">
                 </div>
-                <button class="btn btn-primary" id="uploadBtn">Upload & Detect Columns</button>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-secondary" id="backToStep1">Back</button>
+                    <button class="btn btn-primary" id="uploadBtn">Upload & Detect Columns</button>
+                </div>
                 <div id="uploadError" class="text-danger mt-2 d-none"></div>
                 <div id="uploadSpinner" class="d-none mt-2"><div class="spinner-border spinner-border-sm"></div> Reading...</div>
             </div>
         </div>
     </div>
 
-    <!-- Step 2: Configure -->
-    <div class="step" id="step2">
-        <div class="card">
-            <div class="card-header"><h5 class="mb-0">Step 2: Configure Your Project</h5></div>
+    <!-- ─── STEP 3: CONFIGURE ─── -->
+    <div class="step" id="step3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white"><h5 class="mb-0">Step 3: Configure Your Project</h5></div>
             <div class="card-body">
                 <p class="text-muted">Detected <span id="colCount" class="fw-bold"></span> columns. Map them below (* = required).</p>
                 <div id="detectedHeaders" class="mb-3"></div>
@@ -64,11 +239,23 @@
                 </div>
 
                 <div class="mt-4 d-flex gap-2">
-                    <button class="btn btn-outline-secondary" id="backBtn">Back</button>
+                    <button class="btn btn-outline-secondary" id="backToStep2">Back</button>
                     <button class="btn btn-success" id="createBtn">Create Project</button>
                 </div>
                 <div id="createSpinner" class="d-none mt-2"><div class="spinner-border spinner-border-sm"></div> Creating...</div>
                 <div id="createError" class="text-danger mt-2 d-none"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── STEP 4: Done ─── -->
+    <div class="step" id="stepDone">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body text-center py-5">
+                <div style="font-size:3rem;" class="mb-3">&#10003;</div>
+                <h4>Project Created!</h4>
+                <p class="text-muted">Your project is ready. Add annotators and assign posts from the admin panel.</p>
+                <a id="goToProject" href="#" class="btn btn-primary btn-lg">Go to Dashboard</a>
             </div>
         </div>
     </div>
@@ -80,13 +267,106 @@
     .header-chip { display: inline-block; padding: 4px 12px; margin: 3px; border-radius: 20px; background: #e9ecef; font-size: 0.85rem; }
     .sample-table { font-size: 0.78rem; }
     .sample-table td, .sample-table th { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Progress indicators */
+    .step-indicator { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: #adb5bd; font-weight: 500; }
+    .step-indicator.active { color: #0d6efd; }
+    .step-indicator.done { color: #198754; }
+    .step-num-ind { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: bold; background: #e9ecef; color: #6c757d; }
+    .step-indicator.active .step-num-ind { background: #0d6efd; color: white; }
+    .step-indicator.done .step-num-ind { background: #198754; color: white; }
+    .step-connector { flex: 1; height: 2px; background: #e9ecef; }
+
+    /* DB option cards */
+    .db-option-card { cursor: pointer; transition: all 0.15s; border-color: #dee2e6 !important; }
+    .db-option-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .db-option-card.selected { border-color: #0d6efd !important; box-shadow: 0 0 0 3px rgba(13,110,253,0.15); }
+    .db-icon { opacity: 0.7; }
+
+    /* Guide steps */
+    .guide-step { display: flex; gap: 12px; margin-bottom: 16px; align-items: flex-start; }
+    .guide-step .step-num { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.85rem; flex-shrink: 0; }
 </style>
 
 {% endblock %}
 
 {% block scripts %}
 <script>
+// ── State ──
+let selectedDbOption = 'hosted';
+let dbConnectionTested = false;
+
 function showErr(id, msg) { const el = document.getElementById(id); el.textContent = msg; el.classList.remove('d-none'); }
+function hideErr(id) { document.getElementById(id).classList.add('d-none'); }
+
+// ── Step navigation ──
+function goToStep(n) {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById(n === 4 ? 'stepDone' : 'step' + n).classList.add('active');
+    document.querySelectorAll('.step-indicator').forEach(ind => {
+        const s = parseInt(ind.dataset.step);
+        ind.classList.toggle('active', s === n);
+        ind.classList.toggle('done', s < n);
+    });
+}
+
+// ── Step 1: Database selection ──
+document.querySelectorAll('.db-option-card').forEach(card => {
+    card.addEventListener('click', function() {
+        document.querySelectorAll('.db-option-card').forEach(c => c.classList.remove('selected'));
+        this.classList.add('selected');
+        selectedDbOption = this.dataset.option;
+        document.getElementById('ownDbGuide').classList.toggle('d-none', selectedDbOption !== 'own');
+        document.getElementById('localWarning').classList.toggle('d-none', selectedDbOption !== 'local');
+        dbConnectionTested = (selectedDbOption !== 'own');
+    });
+});
+
+// Test connection
+document.getElementById('testDbBtn').addEventListener('click', function() {
+    const url = document.getElementById('dbUrl').value.trim();
+    if (!url) { showDbResult('Please enter a connection string.', 'danger'); return; }
+    if (!url.startsWith('postgresql://') && !url.startsWith('postgres://')) {
+        showDbResult('Connection string must start with postgresql:// or postgres://', 'danger'); return;
+    }
+    this.disabled = true; this.textContent = 'Testing...';
+    fetch('/new/test_db', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ database_url: url })
+    })
+    .then(r => r.json())
+    .then(data => {
+        this.disabled = false; this.textContent = 'Test Connection';
+        if (data.ok) {
+            showDbResult('Connected successfully! ' + (data.info || ''), 'success');
+            dbConnectionTested = true;
+        } else {
+            showDbResult('Connection failed: ' + (data.error || 'Unknown error'), 'danger');
+            dbConnectionTested = false;
+        }
+    })
+    .catch(err => {
+        this.disabled = false; this.textContent = 'Test Connection';
+        showDbResult('Request failed: ' + err.message, 'danger');
+    });
+});
+
+function showDbResult(msg, type) {
+    const el = document.getElementById('dbTestResult');
+    el.className = 'mt-2 small alert alert-' + type + ' py-1 px-2 mb-0';
+    el.textContent = msg;
+    el.classList.remove('d-none');
+}
+
+document.getElementById('step1Next').addEventListener('click', function() {
+    if (selectedDbOption === 'own' && !dbConnectionTested) {
+        showDbResult('Please test your connection before continuing.', 'warning'); return;
+    }
+    goToStep(2);
+});
+
+// ── Step 2: Upload ──
+document.getElementById('backToStep1').addEventListener('click', () => goToStep(1));
 
 function populateSelects(headers, auto) {
     document.querySelectorAll('.col-select').forEach(sel => {
@@ -106,7 +386,7 @@ document.getElementById('uploadBtn').addEventListener('click', function() {
     if (!file) { showErr('uploadError', 'Select a file.'); return; }
     const fd = new FormData(); fd.append('datafile', file);
     document.getElementById('uploadSpinner').classList.remove('d-none');
-    document.getElementById('uploadError').classList.add('d-none');
+    hideErr('uploadError');
     fetch('/new/preview', { method: 'POST', body: fd })
     .then(r => r.json()).then(data => {
         document.getElementById('uploadSpinner').classList.add('d-none');
@@ -122,19 +402,16 @@ document.getElementById('uploadBtn').addEventListener('click', function() {
             document.getElementById('samplePreview').innerHTML = html;
         }
         populateSelects(data.headers, data.auto_map);
-        document.getElementById('step1').classList.remove('active');
-        document.getElementById('step2').classList.add('active');
+        goToStep(3);
     }).catch(err => { document.getElementById('uploadSpinner').classList.add('d-none'); showErr('uploadError', err.message); });
 });
 
-document.getElementById('backBtn').addEventListener('click', () => {
-    document.getElementById('step2').classList.remove('active');
-    document.getElementById('step1').classList.add('active');
-});
+// ── Step 3: Configure & Create ──
+document.getElementById('backToStep2').addEventListener('click', () => goToStep(2));
 
 document.getElementById('createBtn').addEventListener('click', function() {
     const file = document.getElementById('dataFile').files[0];
-    if (!file) { showErr('createError', 'File missing — go back.'); return; }
+    if (!file) { showErr('createError', 'File missing -- go back.'); return; }
     if (!document.getElementById('col_post_id').value || !document.getElementById('col_comment_body').value) {
         showErr('createError', 'Post ID and Comment Body are required.'); return;
     }
@@ -147,13 +424,18 @@ document.getElementById('createBtn').addEventListener('click', function() {
         fd.append(id, document.getElementById(id).value);
     });
     fd.append('project_type', document.querySelector('input[name="project_type"]:checked').value);
+    fd.append('db_option', selectedDbOption);
+    if (selectedDbOption === 'own') {
+        fd.append('database_url', document.getElementById('dbUrl').value.trim());
+    }
     document.getElementById('createSpinner').classList.remove('d-none');
-    document.getElementById('createError').classList.add('d-none');
+    hideErr('createError');
     fetch('/new/create', { method: 'POST', body: fd })
     .then(r => r.json()).then(data => {
         document.getElementById('createSpinner').classList.add('d-none');
         if (data.error) { showErr('createError', data.error); return; }
-        window.location.href = '/p/' + data.slug + '/';
+        document.getElementById('goToProject').href = '/p/' + data.slug + '/';
+        goToStep(4);
     }).catch(err => { document.getElementById('createSpinner').classList.add('d-none'); showErr('createError', err.message); });
 });
 </script>

@@ -283,6 +283,29 @@ def new_project():
     return render_template("new_project.html")
 
 
+@app.route("/new/test_db", methods=["POST"])
+@login_required
+def new_project_test_db():
+    data = request.json or {}
+    db_url = (data.get("database_url") or "").strip()
+    if not db_url:
+        return jsonify({"ok": False, "error": "No connection string provided"}), 400
+    if not db_url.startswith(("postgresql://", "postgres://")):
+        return jsonify({"ok": False, "error": "Must start with postgresql:// or postgres://"}), 400
+    try:
+        import psycopg2
+        conn = psycopg2.connect(db_url, connect_timeout=10)
+        cur = conn.cursor()
+        cur.execute("SELECT version()")
+        version = cur.fetchone()[0]
+        cur.close()
+        conn.close()
+        short_ver = version.split(",")[0] if "," in version else version[:60]
+        return jsonify({"ok": True, "info": short_ver})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)[:200]}), 400
+
+
 @app.route("/new/preview", methods=["POST"])
 @login_required
 def new_project_preview():
@@ -377,9 +400,13 @@ def new_project_create():
 
     slug = make_slug(project_name)
 
+    db_option = request.form.get("db_option", "hosted").strip()
+    database_url = request.form.get("database_url", "").strip() if db_option == "own" else ""
+
     config = {
         "app_name": project_name,
         "project_type": project_type,
+        "db_option": db_option,
         "link_template": request.form.get("link_template", "").strip(),
         "instructions": request.form.get("instructions", "").strip(),
         "data_file": "data.csv",
@@ -392,6 +419,8 @@ def new_project_create():
             "themes": request.form.get("col_themes", "").strip(),
         },
     }
+    if database_url:
+        config["database_url"] = database_url
 
     project_dir = DATA_DIR / slug
     project_dir.mkdir(parents=True, exist_ok=True)
