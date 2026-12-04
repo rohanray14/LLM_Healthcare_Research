@@ -76,7 +76,7 @@
             {% for p in posts %}
             <tr>
                 <td class="text-muted">{{ loop.index }}</td>
-                <td><code>{{ p.post_id }}</code></td>
+                <td>{% if p.link %}<a href="{{ p.link }}" target="_blank"><code>{{ p.post_id }}</code></a>{% else %}<code>{{ p.post_id }}</code>{% endif %}</td>
                 <td>{{ p.title[:80] }}{% if p.title|length > 80 %}...{% endif %}</td>
                 {% if posts and posts[0].class_label %}<td><span class="badge bg-secondary">{{ p.class_label }}</span></td>{% endif %}
                 <td>{{ p.num_comments }}</td>

@@ -215,12 +215,7 @@ function renderClinicalHighlights() {
 }
 
 function getHighlightClass(v, h) {
-    const scores = [v, h].filter(Boolean);
-    if (scores.includes('1')) return 'hl-likert-1';
-    if (scores.includes('2')) return 'hl-likert-2';
-    if (scores.includes('3')) return 'hl-likert-4';
-    if (scores.includes('4')) return 'hl-likert-5';
-    return 'hl-unsure';
+    return 'hl-span';
 }
 function getLikertLabel(v) { return {'1':'Strongly Agree','2':'Agree','3':'Disagree','4':'Strongly Disagree','unsure':'Unsure'}[v] || v || '?'; }
 function getLikertBadgeClass(v) { if (v==='1') return 'success'; if (v==='2') return 'info'; if (v==='3') return 'orange'; if (v==='4') return 'danger'; return 'secondary'; }
