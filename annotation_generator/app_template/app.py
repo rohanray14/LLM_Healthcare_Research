@@ -793,7 +793,6 @@ def admin_review(slug, post_id):
 @app.route("/p/<slug>/admin/export_csv")
 @login_required
 def admin_export_csv(slug):
-    import openpyxl
     from collections import defaultdict
 
     project, role = get_project_and_role(slug)
@@ -802,24 +801,31 @@ def admin_export_csv(slug):
     config = get_project_config(project)
     post_ids, posts, comments = get_project_data(project)
 
+    # Build comment lookup shared by both export types
+    cid_map = {}
+    post_title_map = {}
+    post_body_map = {}
+    comment_body_map = {}
+    comment_counts = {}
+    for pid in post_ids:
+        key = (pid, MODEL_NAME)
+        post = posts.get(key)
+        if not post:
+            continue
+        post_title_map[pid] = post.get("title", "")
+        post_body_map[pid] = post.get("summary", "")
+        cid_map[pid] = {}
+        comment_counts[pid] = len(post["advice"])
+        for idx, item in enumerate(post["advice"]):
+            cid_map[pid][idx] = item.get("comment_id", "")
+            comment_body_map[(pid, idx)] = item.get("advice", "")
+
+    # Cache user names
+    user_name_cache = {}
+    for u in User.query.all():
+        user_name_cache[u.id] = u.username
+
     if is_peer_project(config):
-        wb = openpyxl.Workbook()
-
-        # Build comment lookup: {post_id: {comment_index: (comment_id, comment_body)}}
-        cid_map = {}
-        post_title_map = {}
-        post_body_map = {}
-        for pid in post_ids:
-            key = (pid, MODEL_NAME)
-            post = posts.get(key)
-            if not post:
-                continue
-            post_title_map[pid] = post.get("title", "")
-            post_body_map[pid] = post.get("summary", "")
-            cid_map[pid] = {}
-            for idx, item in enumerate(post["advice"]):
-                cid_map[pid][idx] = (item.get("comment_id", ""), item.get("advice", ""))
-
         # Batch load all annotations and codes
         all_spans = TextAnnotation.query.filter_by(project_id=project.id).order_by(
             TextAnnotation.post_id, TextAnnotation.item_index, TextAnnotation.start_offset).all()
@@ -833,19 +839,10 @@ def admin_export_csv(slug):
         for c in all_codes:
             codes_by_comment[(c.post_id, c.comment_index)].append(c)
 
-        # Cache user names
-        user_name_cache = {}
-        for u in User.query.all():
-            user_name_cache[u.id] = u.username
-
         # Find multi-annotator comments
         multi_annotator_comments = set()
         for pid in post_ids:
-            key = (pid, MODEL_NAME)
-            post = posts.get(key)
-            if not post:
-                continue
-            for idx in range(len(post["advice"])):
+            for idx in range(comment_counts.get(pid, 0)):
                 eids = set()
                 for s in spans_by_comment.get((pid, idx), []):
                     eids.add(s.user_id)
@@ -854,35 +851,25 @@ def admin_export_csv(slug):
                 if len(eids) > 1:
                     multi_annotator_comments.add((pid, idx))
 
-        # Span-level sheets
         span_header = ["post_id", "post_title", "post_body", "comment_id", "comment_index", "comment_body", "set",
-                       "expert", "span_type", "highlighted_span", "start_offset", "end_offset",
+                       "annotator", "span_type", "highlighted_span", "start_offset", "end_offset",
                        "codes", "exclude_reason", "created_at"]
-        ws_a = wb.active
-        ws_a.title = "annotations"
-        ws_a.append(span_header)
-        ws_b = wb.create_sheet("multi_annotator_IAA")
-        ws_b.append(span_header)
-
-        # Comment-level sheets
         comment_header = ["post_id", "post_title", "post_body", "comment_id", "comment_index", "comment_body", "set",
-                          "expert", "highlighted_claim_span", "highlighted_hedge_span", "codes", "exclude_reason"]
-        ws_ac = wb.create_sheet("annotations_comment_level")
-        ws_ac.append(comment_header)
-        ws_bc = wb.create_sheet("multi_annotator_IAA_comment_level")
-        ws_bc.append(comment_header)
+                          "annotator", "highlighted_claim_span", "highlighted_hedge_span", "codes", "exclude_reason"]
 
-        # Write rows
+        # Build rows into 4 lists (span/comment x single/multi)
+        span_rows = []
+        span_multi_rows = []
+        comment_rows = []
+        comment_multi_rows = []
+
         for pid in post_ids:
-            key = (pid, MODEL_NAME)
-            post = posts.get(key)
-            if not post:
-                continue
-            for idx, item in enumerate(post["advice"]):
-                c_id, c_body = cid_map.get(pid, {}).get(idx, ("", ""))
+            for idx in range(comment_counts.get(pid, 0)):
+                c_id = cid_map.get(pid, {}).get(idx, "")
+                c_body = comment_body_map.get((pid, idx), "")
                 is_multi = (pid, idx) in multi_annotator_comments
-                ws = ws_b if is_multi else ws_a
-                ws_c = ws_bc if is_multi else ws_ac
+                s_out = span_multi_rows if is_multi else span_rows
+                c_out = comment_multi_rows if is_multi else comment_rows
 
                 spans = spans_by_comment.get((pid, idx), [])
                 codes_all = codes_by_comment.get((pid, idx), [])
@@ -892,12 +879,12 @@ def admin_export_csv(slug):
                 for c in codes_all:
                     eids.add(c.user_id)
 
-                base_row = [pid, post_title_map.get(pid, ""), post_body_map.get(pid, ""),
-                            c_id, idx, c_body, ""]
+                base = [pid, post_title_map.get(pid, ""), post_body_map.get(pid, ""),
+                        c_id, idx, c_body, ""]
 
                 if not eids:
-                    ws.append(base_row + ["", "", "", "", "", "", "", ""])
-                    ws_c.append(base_row + ["", "", "", "", ""])
+                    s_out.append(base + ["", "", "", "", "", "", "", ""])
+                    c_out.append(base + ["", "", "", "", ""])
                 else:
                     for eid in sorted(eids):
                         ename = user_name_cache.get(eid, "unknown")
@@ -908,50 +895,72 @@ def admin_export_csv(slug):
 
                         if e_spans:
                             for s in e_spans:
-                                ws.append(base_row + [
+                                s_out.append(base + [
                                     ename, s.span_type or "CLAIM", s.highlighted_text,
                                     s.start_offset, s.end_offset,
                                     code_str, exclude,
                                     s.created_at.isoformat() if s.created_at else ""])
                         else:
-                            ws.append(base_row + [ename, "", "", "", "", code_str, exclude, ""])
+                            s_out.append(base + [ename, "", "", "", "", code_str, exclude, ""])
 
                         claim_spans = " | ".join(s.highlighted_text for s in e_spans if (s.span_type or "CLAIM") == "CLAIM")
                         hedge_spans = " | ".join(s.highlighted_text for s in e_spans if s.span_type == "HEDGED")
-                        ws_c.append(base_row + [ename, claim_spans, hedge_spans, code_str, exclude])
+                        c_out.append(base + [ename, claim_spans, hedge_spans, code_str, exclude])
 
+        # Write 4 CSV files into a ZIP
+        import zipfile
         buf = io.BytesIO()
-        wb.save(buf)
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            for name, header, rows in [
+                ("annotations.csv", span_header, span_rows),
+                ("multi_annotator_IAA.csv", span_header, span_multi_rows),
+                ("annotations_comment_level.csv", comment_header, comment_rows),
+                ("multi_annotator_IAA_comment_level.csv", comment_header, comment_multi_rows),
+            ]:
+                out = io.StringIO()
+                w = csv.writer(out)
+                w.writerow(header)
+                w.writerows(rows)
+                zf.writestr(name, out.getvalue())
         buf.seek(0)
         return Response(buf.getvalue(),
-                        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                        headers={"Content-Disposition": f"attachment; filename={project.slug}_annotations.xlsx"})
+                        mimetype="application/zip",
+                        headers={"Content-Disposition": f"attachment; filename={project.slug}_annotations.zip"})
     else:
-        # Build comment_id lookup: {(post_id, comment_index): comment_id}
-        cid_lookup = {}
-        for pid in post_ids:
-            key = (pid, MODEL_NAME)
-            post = posts.get(key)
-            if not post:
-                continue
-            for idx, item in enumerate(post["advice"]):
-                cid_lookup[(pid, idx)] = item.get("comment_id", "")
+        # Expert export — include all comments, even unannotated
+        annots_by_comment = defaultdict(list)
+        for a in TextAnnotation.query.filter_by(project_id=project.id).order_by(
+                TextAnnotation.post_id, TextAnnotation.item_index, TextAnnotation.start_offset).all():
+            annots_by_comment[(a.post_id, a.item_index)].append(a)
 
         output = io.StringIO()
         writer = csv.writer(output)
-        writer.writerow(["annotation_id", "annotator", "post_id", "comment_id", "comment_index",
+        writer.writerow(["annotation_id", "annotator", "post_id", "post_title", "post_body",
+                         "comment_id", "comment_index", "comment_body",
                          "highlighted_span", "start_offset", "end_offset",
                          "factual_accuracy", "harm_potential",
                          "factual_reasoning", "harm_reasoning", "optional_comment", "created_at"])
-        for a in TextAnnotation.query.filter_by(project_id=project.id).order_by(
-                TextAnnotation.post_id, TextAnnotation.item_index, TextAnnotation.start_offset).all():
-            user_obj = User.query.get(a.user_id)
-            c_id = cid_lookup.get((a.post_id, a.item_index), "")
-            writer.writerow([a.id, user_obj.username if user_obj else "unknown", a.post_id,
-                             c_id, a.item_index, a.highlighted_text, a.start_offset, a.end_offset,
-                             a.verdict or "", a.harm_verdict or "", a.factual_reasoning or "",
-                             a.harm_reasoning or "", a.annotation_text or "",
-                             a.created_at.isoformat() if a.created_at else ""])
+
+        for pid in post_ids:
+            for idx in range(comment_counts.get(pid, 0)):
+                c_id = cid_map.get(pid, {}).get(idx, "")
+                c_body = comment_body_map.get((pid, idx), "")
+                p_title = post_title_map.get(pid, "")
+                p_body = post_body_map.get(pid, "")
+                annots = annots_by_comment.get((pid, idx), [])
+                if annots:
+                    for a in annots:
+                        uname = user_name_cache.get(a.user_id, "unknown")
+                        writer.writerow([a.id, uname, pid, p_title, p_body,
+                                         c_id, idx, c_body,
+                                         a.highlighted_text, a.start_offset, a.end_offset,
+                                         a.verdict or "", a.harm_verdict or "", a.factual_reasoning or "",
+                                         a.harm_reasoning or "", a.annotation_text or "",
+                                         a.created_at.isoformat() if a.created_at else ""])
+                else:
+                    writer.writerow(["", "", pid, p_title, p_body,
+                                     c_id, idx, c_body,
+                                     "", "", "", "", "", "", "", "", ""])
 
         output.seek(0)
         return Response(output.getvalue(), mimetype="text/csv",
