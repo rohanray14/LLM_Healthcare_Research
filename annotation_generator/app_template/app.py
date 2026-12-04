@@ -527,6 +527,9 @@ def review(slug, post_id):
     user = get_user()
     is_admin = (role == "admin")
 
+    if is_admin:
+        return redirect(url_for("admin_review", slug=slug, post_id=post_id))
+
     if not is_admin:
         assigned_ids = {a.post_id for a in Assignment.query.filter_by(project_id=project.id, user_id=user.id).all()}
         if post_id not in assigned_ids:
