@@ -28,21 +28,6 @@
         HEDGE <kbd class="ms-1" style="font-size:0.7rem;">H</kbd>
     </button>
     <span class="text-muted" style="font-size:0.78rem;">Select mode, then highlight text in any comment</span>
-
-    <span class="ms-auto d-flex align-items-center gap-2">
-        <strong style="font-size:0.78rem;">Filter:</strong>
-        <select id="l1Filter" class="form-select form-select-sm" style="width:auto; font-size:0.78rem;">
-            <option value="all">All comments</option>
-            <option value="CLAIM">Has CLAIM</option>
-            <option value="HEDGED">Has HEDGE</option>
-            <option value="EXPER">Has EXPER</option>
-            <option value="SUPPORT">Has SUPPORT</option>
-            <option value="REF">Has REF</option>
-            <option value="META-R">Has META-R</option>
-            <option value="EXCLUDE">Has EXCLUDE</option>
-            <option value="uncoded">Uncoded</option>
-        </select>
-    </span>
 </div>
 <div class="span-mode-indicator" id="spanModeIndicator"></div>
 
@@ -198,22 +183,6 @@ document.addEventListener('keydown', function(e) {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
     if (e.key === 'c' || e.key === 'C') { currentSpanMode = 'CLAIM'; updateSpanModeButtons(); }
     if (e.key === 'h' || e.key === 'H') { currentSpanMode = 'HEDGED'; updateSpanModeButtons(); }
-});
-
-// ── L1 Code Filter ──
-document.getElementById('l1Filter').addEventListener('change', function() {
-    const filter = this.value;
-    document.querySelectorAll('.comment-annotation-card').forEach(card => {
-        const idx = parseInt(card.dataset.index);
-        if (filter === 'all') { card.style.display = ''; return; }
-        const codes = getCodesForComment(idx);
-        if (filter === 'uncoded') {
-            const hasSpans = existingAnnotations.some(a => a.item_index === idx);
-            card.style.display = (codes.length === 0 && !hasSpans) ? '' : 'none';
-        } else {
-            card.style.display = codes.includes(filter) ? '' : 'none';
-        }
-    });
 });
 
 // ── Span highlights ──
