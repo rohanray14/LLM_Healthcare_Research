@@ -16,9 +16,21 @@
 {% endif %}
 
 {% if owned_projects %}
-<h6 class="text-muted mb-2">Projects I Created</h6>
+{% set peer_projects = [] %}
+{% set expert_projects = [] %}
+{% for project in owned_projects %}
+    {% set ptype = get_project_config(project).get('project_type', 'peer') %}
+    {% if ptype == 'peer' %}
+        {% set _ = peer_projects.append(project) %}
+    {% else %}
+        {% set _ = expert_projects.append(project) %}
+    {% endif %}
+{% endfor %}
+
+{% if peer_projects %}
+<h6 class="text-muted mb-2"><span class="badge bg-success me-1">Peer Advice</span> Projects</h6>
 <div class="row g-3 mb-4">
-    {% for project in owned_projects %}
+    {% for project in peer_projects %}
     <div class="col-md-4">
         <div class="card h-100 border-0 shadow-sm">
             <div class="card-body">
@@ -27,8 +39,6 @@
                     <code>/p/{{ project.slug }}/</code>
                 </p>
                 <span class="badge bg-primary">Owner</span>
-                {% set ptype = get_project_config(project).get('project_type', 'peer') %}
-                <span class="badge bg-{{ 'success' if ptype == 'peer' else 'warning text-dark' }}">{{ 'Peer Advice' if ptype == 'peer' else 'Expert Advice' }}</span>
                 {% set annotator_count = project.members | selectattr('role', 'equalto', 'annotator') | list | length %}
                 <span class="badge bg-secondary">{{ annotator_count }} {{ 'member' if annotator_count == 1 else 'members' }}</span>
             </div>
@@ -41,6 +51,33 @@
     </div>
     {% endfor %}
 </div>
+{% endif %}
+
+{% if expert_projects %}
+<h6 class="text-muted mb-2"><span class="badge bg-warning text-dark me-1">Expert Advice</span> Projects</h6>
+<div class="row g-3 mb-4">
+    {% for project in expert_projects %}
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">{{ project.name }}</h5>
+                <p class="text-muted small mb-2">
+                    <code>/p/{{ project.slug }}/</code>
+                </p>
+                <span class="badge bg-primary">Owner</span>
+                {% set annotator_count = project.members | selectattr('role', 'equalto', 'annotator') | list | length %}
+                <span class="badge bg-secondary">{{ annotator_count }} {{ 'member' if annotator_count == 1 else 'members' }}</span>
+            </div>
+            <div class="card-footer bg-transparent border-0 d-flex gap-2">
+                <a href="{{ url_for('project_dashboard', slug=project.slug) }}" class="btn btn-sm btn-outline-primary">Dashboard</a>
+                <a href="{{ url_for('project_admin', slug=project.slug) }}" class="btn btn-sm btn-outline-warning">Admin</a>
+                <button class="btn btn-sm btn-outline-danger ms-auto" onclick="deleteProject('{{ project.slug }}', '{{ project.name }}')">Delete</button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
 {% endif %}
 
 {% if member_projects %}
