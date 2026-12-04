@@ -50,6 +50,7 @@
 <script>
 const allAnnotations = {{ all_annotations | tojson }};
 const commentCount = {{ post.advice | length }};
+const isPeer = {{ 'true' if config.get('project_type') == 'peer' else 'false' }};
 const expertColors = {};
 const colorPalette = ['#198754','#0d6efd','#dc3545','#fd7e14','#6f42c1','#20c997','#e83e8c','#6610f2'];
 let colorIdx = 0;
@@ -98,7 +99,16 @@ function renderAll(filter) {
             const color = expertColors[expertName] || '#6c757d';
             const card = document.createElement('div'); card.className = 'card mb-2 comment-card-rendered'; card.style.borderLeft = `4px solid ${color}`;
             let annotsHtml = '';
-            ea.forEach(a => { annotsHtml += `<div class="annotation-tag mb-2 p-2 border rounded" style="background:#f8f9fa; font-size:0.82rem;"><div class="d-flex flex-wrap gap-1 mb-1"><span class="badge bg-${getLikertBadgeClass(a.verdict)}">FA: ${getLikertLabel(a.verdict)}</span><span class="badge bg-${getLikertBadgeClass(a.harm_verdict)}">PH: ${getLikertLabel(a.harm_verdict)}</span><em>"${escHtml(a.text)}"</em></div>${a.annotation?`<div class="ms-1" style="color:#555;"><strong>Note:</strong> ${escHtml(a.annotation)}</div>`:''}${a.factual_reasoning?`<div class="ms-1"><span class="badge bg-warning text-dark">Factual:</span> ${escHtml(a.factual_reasoning)}</div>`:''}${a.harm_reasoning?`<div class="ms-1"><span class="badge bg-danger">Harm:</span> ${escHtml(a.harm_reasoning)}</div>`:''}</div>`; });
+            ea.forEach(a => {
+                let badgeHtml;
+                if (isPeer) {
+                    const st = SPAN_TYPE_STYLES[a.span_type] || SPAN_TYPE_STYLES.CLAIM;
+                    badgeHtml = `<span class="badge" style="background:${st.bg}; color:${st.border}; border:1px solid ${st.border};">${a.span_type || 'CLAIM'}</span>`;
+                } else {
+                    badgeHtml = `<span class="badge bg-${getLikertBadgeClass(a.verdict)}">FA: ${getLikertLabel(a.verdict)}</span><span class="badge bg-${getLikertBadgeClass(a.harm_verdict)}">PH: ${getLikertLabel(a.harm_verdict)}</span>`;
+                }
+                annotsHtml += `<div class="annotation-tag mb-2 p-2 border rounded" style="background:#f8f9fa; font-size:0.82rem;"><div class="d-flex flex-wrap gap-1 mb-1">${badgeHtml}<em>"${escHtml(a.text)}"</em></div>${a.annotation?`<div class="ms-1" style="color:#555;"><strong>Note:</strong> ${escHtml(a.annotation)}</div>`:''}${!isPeer && a.factual_reasoning?`<div class="ms-1"><span class="badge bg-warning text-dark">Factual:</span> ${escHtml(a.factual_reasoning)}</div>`:''}${!isPeer && a.harm_reasoning?`<div class="ms-1"><span class="badge bg-danger">Harm:</span> ${escHtml(a.harm_reasoning)}</div>`:''}</div>`;
+            });
             card.innerHTML = `<div class="card-header py-1 d-flex justify-content-between"><h6 class="mb-0" style="font-size:0.85rem;">Comment: <code>${meta.commentId}</code></h6><span class="badge" style="background:${color};">${expertName}</span></div><div class="card-body py-2"><div style="font-size:0.88rem; line-height:1.7; white-space:pre-wrap;">${highlightText(rawText, ea, color)}</div>${annotsHtml?`<div class="mt-2">${annotsHtml}</div>`:''}</div>`;
             container.appendChild(card);
         });
