@@ -1,5 +1,0 @@
-flask
-flask-sqlalchemy
-gunicorn
-openpyxl
-psycopg2-binary
