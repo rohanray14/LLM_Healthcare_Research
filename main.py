@@ -1,6 +1,6 @@
 import sys
 import os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "expert_review_app"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "review_apps", "expert_review_app"))
 from app import app
 
 if __name__ == "__main__":

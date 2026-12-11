@@ -1,1 +1,1 @@
--r expert_review_app/requirements.txt
+-r review_apps/expert_review_app/requirements.txt
