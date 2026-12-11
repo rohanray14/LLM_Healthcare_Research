@@ -191,7 +191,7 @@
 
 ---
 
-## Week 14: Oct 31 -- present | LLM Failure Modes Analysis Tool + Paper Support
+## Week 14: Oct 31 -- Nov 6 | LLM Failure Modes Analysis Tool + Paper Support
 
 | Task | Est. Hours |
 |---|---|
@@ -202,6 +202,22 @@
 | Deploy top-50 review app on Railway for team to browse and review LLM outputs | 1.0 |
 | Database cost optimization and wind-down planning for unused Render services for Original Project | 1.0 |
 | **Week Total** | **11.0** |
+
+---
+
+## Week 15: Dec 10--11 | Infrastructure Migration + Codebase Cleanup
+
+| Task | Est. Hours |
+|---|---|
+| Migrate all PostgreSQL data from paid Render DB to free Neon serverless PostgreSQL (13 tables, zero data loss verified) | 2.0 |
+| Delete paid Render PostgreSQL instances and downgrade web services to free tier -- total hosting cost now $0/month | 1.0 |
+| Flatten repo directory structure: collapse `annotation/annotation_generator/app_template/` into `annotation_tool/` | 1.5 |
+| Remove ~5,000 lines of duplicate/unused code and redundant dataset copies | 1.0 |
+| Add database setup wizard to project creation flow (hosted/own/local options with platform-specific guides) | 2.0 |
+| Fix export: peer stays XLSX (4 sheets, renamed "expert" column to "annotator"); expert export now includes unannotated comments with post_title/post_body | 1.5 |
+| Remove Filter dropdown from annotator peer view; add admin redirect to read-only review | 0.5 |
+| Update Render deployment configs (root directories, render.yaml) for new folder structure | 0.5 |
+| **Week Total** | **10.0** |
 
 ---
 
@@ -222,8 +238,9 @@
 | 11 | Oct 10--16 | Export Standardization + Self-Hosting | 10.0 |
 | 12 | Oct 17--23 | r/LawSchoolAdmissions Dataset + Expert Coordination | 9.0 |
 | 13 | Oct 24--30 | Admin Settings + Rich-Text Editor + Demos | 10.0 |
-| 14 | Oct 31--present | LLM Failure Modes Analysis Tool | 11.0 |
-| | | **Total** | **145.0** |
+| 14 | Oct 31--Nov 6 | LLM Failure Modes Analysis Tool | 11.0 |
+| 15 | Dec 10--11 | Infrastructure Migration + Codebase Cleanup | 10.0 |
+| | | **Total** | **155.0** |
 
 ---
 
@@ -240,6 +257,6 @@
 | OVIS / College Admissions Dataset | Sourced, scraped, filtered, uploaded |
 | r/LawSchoolAdmissions Dataset | Sourced and prepared (~75 comments) |
 | Multi-sheet Excel Export System | Standardized across all 4 apps |
-| Infrastructure | 3 paid PostgreSQL DBs on Render ($31.50/mo) |
+| Infrastructure | Render free-tier web services + Neon free-tier PostgreSQL ($0/mo) |
 | LLM Failure Modes Review App (top-50) | Deployed on Railway, Claude Opus + GPT 5.5 comparison |
 | Demo Videos | Recorded for paper submission |
