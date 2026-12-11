@@ -4,9 +4,9 @@ import os, csv, json, shutil, tempfile, io
 from pathlib import Path
 from flask import Flask, render_template, request, send_file, jsonify
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder="generator_templates")
 app.secret_key = "generator-dev-key"
-TEMPLATE_DIR = Path(__file__).resolve().parent / "app_template"
+TEMPLATE_DIR = Path(__file__).resolve().parent
 
 
 def read_csv_headers(file_storage):
