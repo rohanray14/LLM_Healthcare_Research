@@ -76,7 +76,7 @@
                 <div class="card border-0 shadow-sm">
                     <div class="card-body">
                         <h5>Deploy on Render <span class="badge bg-success">Easiest</span></h5>
-                        <p class="text-muted">Render auto-provisions a database from the included <code>render.yaml</code>.</p>
+                        <p class="text-muted">Deploy the web service on Render's free tier, with an external PostgreSQL database (e.g. <a href="https://neon.tech" target="_blank">Neon</a>, free).</p>
                         <ol class="list-unstyled">
                             <li class="d-flex gap-2 mb-3">
                                 <span class="step-num bg-primary text-white">1</span>
@@ -84,16 +84,26 @@
                             </li>
                             <li class="d-flex gap-2 mb-3">
                                 <span class="step-num bg-primary text-white">2</span>
-                                <div><strong>Create a Render account</strong> at <a href="https://render.com" target="_blank">render.com</a> and connect GitHub.</div>
+                                <div><strong>Create a free PostgreSQL database</strong> on <a href="https://neon.tech" target="_blank">Neon</a> or <a href="https://supabase.com" target="_blank">Supabase</a>. Copy the connection string.</div>
                             </li>
                             <li class="d-flex gap-2 mb-3">
                                 <span class="step-num bg-primary text-white">3</span>
-                                <div><strong>New Blueprint:</strong> Dashboard &rarr; New &rarr; Blueprint &rarr; select your repo.<br>
-                                Render reads <code>render.yaml</code> and creates the web service + PostgreSQL database automatically.</div>
+                                <div><strong>Create a Render account</strong> at <a href="https://render.com" target="_blank">render.com</a> and connect GitHub.</div>
                             </li>
                             <li class="d-flex gap-2 mb-3">
                                 <span class="step-num bg-primary text-white">4</span>
-                                <div><strong>Wait for deploy</strong> &mdash; <code>DATABASE_URL</code> is set automatically. You're done.</div>
+                                <div><strong>New Web Service:</strong> Dashboard &rarr; New &rarr; Web Service &rarr; select your repo.<br>
+                                Set <strong>Root Directory</strong> to <code>annotation_tool</code>, <strong>Build Command</strong> to <code>pip install -r requirements.txt</code>, <strong>Start Command</strong> to <code>gunicorn app:app --bind 0.0.0.0:$PORT</code>.</div>
+                            </li>
+                            <li class="d-flex gap-2 mb-3">
+                                <span class="step-num bg-primary text-white">5</span>
+                                <div><strong>Set environment variables:</strong><br>
+                                <code>DATABASE_URL</code> = your Neon/Supabase connection string<br>
+                                <code>SECRET_KEY</code> = any random string</div>
+                            </li>
+                            <li class="d-flex gap-2 mb-3">
+                                <span class="step-num bg-primary text-white">6</span>
+                                <div><strong>Deploy</strong> &mdash; your app is live. Use the free tier to pay $0/month.</div>
                             </li>
                         </ol>
                     </div>
@@ -148,7 +158,7 @@ fly auth login</pre></div>
                             <li class="d-flex gap-2 mb-3">
                                 <span class="step-num bg-primary text-white">2</span>
                                 <div><strong>Launch the app:</strong>
-                                <pre>cd annotation_generator/app_template
+                                <pre>cd annotation_tool
 fly launch</pre></div>
                             </li>
                             <li class="d-flex gap-2 mb-3">
